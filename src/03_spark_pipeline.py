@@ -2,7 +2,7 @@
 
 - silver : schéma explicite, nettoyage, résolution des aéroports, distance, quarantaine des rejets
 - gold   : connectivité des hubs européens et synthèse par pays
-Écrit en Parquet sur S3.
+Écrit en Parquet sur S3 et, si WITH_ICEBERG=1, en tables Iceberg (catalogue hadoop, sans serveur).
 """
 
 import os
@@ -16,6 +16,8 @@ from common import (
     AIRLINE_COLS, AIRPORT_COLS, EUROPE, LONG_HAUL_KM, PROCESSED_PREFIX, RAW_PREFIX, ROUTE_COLS, STORAGE, uri,
 )
 
+WITH_ICEBERG = os.environ.get("WITH_ICEBERG", "1") == "1"
+ICEBERG_PACKAGE = os.environ.get("ICEBERG_PACKAGE", "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0")
 
 
 def build_spark() -> SparkSession:
@@ -32,6 +34,14 @@ def build_spark() -> SparkSession:
                     "org.apache.hadoop.fs.s3a.TemporaryAWSCredentialsProvider")
             .config("spark.hadoop.fs.s3a.path.style.access", "true")
             .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
+        )
+    if WITH_ICEBERG:
+        builder = (
+            builder.config("spark.jars.packages", ICEBERG_PACKAGE)
+            .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+            .config("spark.sql.catalog.proj", "org.apache.iceberg.spark.SparkCatalog")
+            .config("spark.sql.catalog.proj.type", "hadoop")
+            .config("spark.sql.catalog.proj.warehouse", uri(PROCESSED_PREFIX, "iceberg", engine="spark"))
         )
     return builder.getOrCreate()
 
@@ -197,6 +207,13 @@ def main() -> None:
     print("France :")
     hubs.filter(F.col("country") == "France").orderBy("rank_country").show(5, truncate=30)
     spark.read.parquet(uri(PROCESSED_PREFIX, "gold/country_concentration", engine="spark")).show(10)
+
+    if WITH_ICEBERG:
+        spark.sql("CREATE NAMESPACE IF NOT EXISTS proj.openflights")
+        for name, df in {**silver, **gold}.items():
+            df.writeTo(f"proj.openflights.{name}").using("iceberg").createOrReplace()
+        spark.sql("SELECT snapshot_id, committed_at, operation, summary['added-records'] AS added "
+                  "FROM proj.openflights.hub_connectivity.snapshots").show(truncate=False)
 
     print(f"Durée totale pipeline Spark : {time.perf_counter() - t0:.1f} s")
     spark.stop()
