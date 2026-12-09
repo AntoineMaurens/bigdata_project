@@ -120,7 +120,7 @@ def build_silver(spark: SparkSession) -> dict[str, DataFrame]:
             F.col("src_country_res").alias("src_country"), F.col("src_is_europe_res").alias("src_is_europe"),
             F.col("dst_airport_id_res").alias("dst_airport_id"), F.col("dst_iata_res").alias("dst_iata"),
             F.col("dst_country_res").alias("dst_country"),
-            (F.col("codeshare") == "Y").alias("is_codeshare"), "stops", "equipment",
+            F.coalesce(F.col("codeshare") == "Y", F.lit(False)).alias("is_codeshare"), "stops", "equipment",
             haversine_km(F.col("src_latitude_res"), F.col("src_longitude_res"),
                          F.col("dst_latitude_res"), F.col("dst_longitude_res")).alias("distance_km"),
             "src_resolution", "dst_resolution",
