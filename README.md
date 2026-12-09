@@ -1,6 +1,6 @@
 # Hubs aériens européens : pipeline Big Data sur Onyxia
 
-**Auteurs** : MAURENS Antoine ; NOM Prénom (binôme, à compléter). Groupe : GrXX.
+**Auteurs** : MAURENS Antoine ; BROUCHE Marwa.
 
 **Prérequis** : un service Onyxia `vscode-pyspark` (4 CPU, 4 Go de RAM), qui fournit `uv`, `aws`, DuckDB (secret
 `s3_onyxia_connection`), Java et Spark 4.1. Le bucket personnel `user-<username>` doit exister (ouvrir une fois
