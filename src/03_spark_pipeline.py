@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 import time
 
 from pyspark.sql import DataFrame, SparkSession, Window
@@ -20,13 +21,33 @@ WITH_ICEBERG = os.environ.get("WITH_ICEBERG", "1") == "1"
 ICEBERG_PACKAGE = os.environ.get("ICEBERG_PACKAGE", "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0")
 
 
+def jars_dir() -> str:
+    """Dossier des jars réellement utilisés : SPARK_HOME de l'image Onyxia, sinon celui du paquet pyspark."""
+    import pyspark
+    return os.path.join(os.environ.get("SPARK_HOME") or os.path.dirname(pyspark.__file__), "jars")
+
+
+def extra_packages() -> list[str]:
+    """Ajoute hadoop-aws (connecteur S3A) s'il manque, à la version du client Hadoop présent."""
+    packages = [ICEBERG_PACKAGE] if WITH_ICEBERG else []
+    if STORAGE != "local":
+        jars = os.listdir(jars_dir()) if os.path.isdir(jars_dir()) else []
+        if not any(j.startswith("hadoop-aws") for j in jars):
+            versions = [m.group(1) for j in jars if (m := re.match(r"hadoop-client-api-([\d.]+)\.jar", j))]
+            packages.append(f"org.apache.hadoop:hadoop-aws:{versions[0] if versions else '3.4.2'}")
+    return packages
+
+
 def build_spark() -> SparkSession:
     builder = SparkSession.builder.appName("bigdata-project-openflights").master("local[*]")
     builder = builder.config("spark.sql.session.timeZone", "UTC").config("spark.sql.shuffle.partitions", "8")
+    if extra_packages():
+        builder = builder.config("spark.jars.packages", ",".join(extra_packages()))
     if STORAGE != "local":
         # Même configuration S3A que le lab PySpark silver (identifiants STS temporaires d'Onyxia)
         builder = (
-            builder.config("spark.hadoop.fs.s3a.endpoint", f"https://{os.environ['AWS_S3_ENDPOINT']}")
+            builder.config("spark.hadoop.fs.s3a.endpoint",
+                           os.environ.get("S3_ENDPOINT_URL") or f"https://{os.environ['AWS_S3_ENDPOINT']}")
             .config("spark.hadoop.fs.s3a.access.key", os.environ["AWS_ACCESS_KEY_ID"])
             .config("spark.hadoop.fs.s3a.secret.key", os.environ["AWS_SECRET_ACCESS_KEY"])
             .config("spark.hadoop.fs.s3a.session.token", os.environ.get("AWS_SESSION_TOKEN", ""))
@@ -37,8 +58,7 @@ def build_spark() -> SparkSession:
         )
     if WITH_ICEBERG:
         builder = (
-            builder.config("spark.jars.packages", ICEBERG_PACKAGE)
-            .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+            builder.config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
             .config("spark.sql.catalog.proj", "org.apache.iceberg.spark.SparkCatalog")
             .config("spark.sql.catalog.proj.type", "hadoop")
             .config("spark.sql.catalog.proj.warehouse", uri(PROCESSED_PREFIX, "iceberg", engine="spark"))
