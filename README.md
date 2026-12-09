@@ -14,7 +14,6 @@ Téléchargé le 2026-12-09. Taille brute : 3,91 Mo (4 fichiers CSV sans en-têt
 **Problématique** : quels aéroports européens (UE-27, Royaume-Uni, Suisse, Norvège, Islande) offrent le plus de
 destinations directes distinctes, et quelle part de ces destinations est long-courrier (plus de 3 000 km) ?
 Où se situent les aéroports français, et à quel point chaque pays concentre-t-il son réseau sur un seul hub ?
-Le résultat est vérifiable : le nombre de destinations d'un aéroport est recalculé indépendamment depuis le fichier brut.
 
 **Chemins S3** (bucket `user-<username>`, égal à `$KUBERNETES_NAMESPACE`) :
 
