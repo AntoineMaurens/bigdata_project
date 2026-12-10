@@ -41,6 +41,8 @@ def extra_packages() -> list[str]:
 def build_spark() -> SparkSession:
     builder = SparkSession.builder.appName("bigdata-project-openflights").master("local[*]")
     builder = builder.config("spark.sql.session.timeZone", "UTC").config("spark.sql.shuffle.partitions", "8")
+    # Mémoire du driver bornée : le pod Onyxia a une limite de ~2 Go partagée avec VS Code
+    builder = builder.config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "512m"))
     if extra_packages():
         builder = builder.config("spark.jars.packages", ",".join(extra_packages()))
     if STORAGE != "local":
@@ -229,11 +231,17 @@ def main() -> None:
     spark.read.parquet(uri(PROCESSED_PREFIX, "gold/country_concentration", engine="spark")).show(10)
 
     if WITH_ICEBERG:
-        spark.sql("CREATE NAMESPACE IF NOT EXISTS proj.openflights")
-        for name, df in {**silver, **gold}.items():
-            df.writeTo(f"proj.openflights.{name}").using("iceberg").createOrReplace()
-        spark.sql("SELECT snapshot_id, committed_at, operation, summary['added-records'] AS added "
-                  "FROM proj.openflights.hub_connectivity.snapshots").show(truncate=False)
+        # Le runtime Iceberg doit correspondre à la version de Spark : en cas d'incompatibilité,
+        # les couches Parquet restent la sortie de référence et l'étape Iceberg est signalée.
+        try:
+            spark.sql("CREATE NAMESPACE IF NOT EXISTS proj.openflights")
+            for name, df in {**silver, **gold}.items():
+                df.writeTo(f"proj.openflights.{name}").using("iceberg").createOrReplace()
+            spark.sql("SELECT snapshot_id, committed_at, operation, summary['added-records'] AS added "
+                      "FROM proj.openflights.hub_connectivity.snapshots").show(truncate=False)
+        except Exception as exc:  # noqa: BLE001
+            first_line = str(exc).strip().splitlines()[0][:200]
+            print(f"ICEBERG IGNORE (Spark {spark.version}, {ICEBERG_PACKAGE}) : {first_line}")
 
     print(f"Durée totale pipeline Spark : {time.perf_counter() - t0:.1f} s")
     spark.stop()
