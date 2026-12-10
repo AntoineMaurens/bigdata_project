@@ -2,8 +2,8 @@
 
 **Auteurs** : MAURENS Antoine ; BROUCHE Marwa.
 
-**Prérequis** : un service Onyxia `vscode-pyspark` (4 CPU, 4 Go de RAM), qui fournit `uv`, `aws`, DuckDB (secret
-`s3_onyxia_connection`), Java et Spark 4.1. Le bucket personnel `user-<username>` doit exister (ouvrir une fois
+**Prérequis** : un service Onyxia `vscode-pyspark` (testé avec 0,5 CPU / 400 Mi demandés, limites 2 CPU / 2,2 Gi),
+qui fournit `uv`, `aws`, DuckDB (secret `s3_onyxia_connection`), Java et Spark 4.3. Le bucket personnel `user-<username>` doit exister (ouvrir une fois
 l'explorateur de fichiers du portail). Accès Internet vers `raw.githubusercontent.com` et Maven Central (jars
 `iceberg-spark-runtime` et, s'il manque, `hadoop-aws`).
 
@@ -28,7 +28,7 @@ Où se situent les aéroports français, et à quel point chaque pays concentre-
 **Reproduction** (dans le terminal du service `vscode-pyspark`) :
 
 ```bash
-cd /home/onyxia/work && git clone <url-du-depot> bigdata_project && cd bigdata_project
+cd /home/onyxia/work && git clone https://github.com/AntoineMaurens/bigdata_project.git && cd bigdata_project
 uv sync                                  # environnement Python figé par uv.lock (duckdb, pyspark)
 bash src/run_all.sh                      # enchaîne les 5 étapes, journaux horodatés dans logs/
 ```

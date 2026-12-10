@@ -239,7 +239,7 @@ def main() -> None:
                 df.writeTo(f"proj.openflights.{name}").using("iceberg").createOrReplace()
             spark.sql("SELECT snapshot_id, committed_at, operation, summary['added-records'] AS added "
                       "FROM proj.openflights.hub_connectivity.snapshots").show(truncate=False)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             first_line = str(exc).strip().splitlines()[0][:200]
             print(f"ICEBERG IGNORE (Spark {spark.version}, {ICEBERG_PACKAGE}) : {first_line}")
 
