@@ -10,7 +10,7 @@ if [ "${STORAGE:-s3}" = "local" ]; then
   export LOCAL_ROOT="${LOCAL_ROOT:-$PWD/data/local_s3}"
 else
   export BUCKET="${BUCKET:-$KUBERNETES_NAMESPACE}"
-  export S3_ENDPOINT_URL="$(aws configure get endpoint_url --profile default 2>/dev/null || echo "https://$AWS_S3_ENDPOINT")"
+  export S3_ENDPOINT_URL="$(aws configure get endpoint_url 2>/dev/null || echo "https://$AWS_S3_ENDPOINT")"
 fi
 
 export RAW_PREFIX="$PROJECT_PREFIX/raw/openflights"

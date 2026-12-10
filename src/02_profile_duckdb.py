@@ -24,7 +24,7 @@ def main() -> None:
     start = time.perf_counter()
     con = duckdb.connect()
     if STORAGE != "local":
-        con.sql("LOAD httpfs")
+        con.sql("INSTALL httpfs; LOAD httpfs")
     con.sql(f"CREATE VIEW airports AS SELECT * FROM {read_csv_sql('airports.dat', AIRPORT_COLS)}")
     con.sql(f"CREATE VIEW routes AS SELECT * FROM {read_csv_sql('routes.dat', ROUTE_COLS)}")
     con.sql(f"CREATE VIEW airlines AS SELECT * FROM {read_csv_sql('airlines.dat', AIRLINE_COLS)}")

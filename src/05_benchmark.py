@@ -27,7 +27,7 @@ def timed(con: duckdb.DuckDBPyConnection, sql: str) -> tuple[float, list]:
 def main() -> None:
     con = duckdb.connect()
     if STORAGE != "local":
-        con.sql("LOAD httpfs")
+        con.sql("INSTALL httpfs; LOAD httpfs")
     con.sql("SET enable_object_cache = false")
 
     raw_routes = (f"read_csv('{uri(RAW_PREFIX, 'routes.dat')}', header=false, nullstr='\\N', "

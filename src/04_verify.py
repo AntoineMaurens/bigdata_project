@@ -23,7 +23,7 @@ def fetch_raw(name: str, workdir: str) -> str:
     if STORAGE == "local":
         return uri(RAW_PREFIX, name)
     local = os.path.join(workdir, name)
-    subprocess.run(["aws", "s3", "--profile", "default", "cp", f"s3://{BUCKET}/{RAW_PREFIX}/{name}", local],
+    subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{RAW_PREFIX}/{name}", local],
                    check=True)
     return local
 
@@ -57,7 +57,7 @@ def main() -> None:
 
     gold = duckdb.connect()
     if STORAGE != "local":
-        gold.sql("LOAD httpfs")
+        gold.sql("INSTALL httpfs; LOAD httpfs")
     gold_path = uri(PROCESSED_PREFIX, "gold/hub_connectivity/*.parquet")
     codes = ", ".join(f"'{c}'" for c in AIRPORTS_TO_CHECK)
     rows = gold.execute(f"SELECT iata, n_destinations, pct_long_haul_destinations FROM read_parquet('{gold_path}') "

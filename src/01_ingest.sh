@@ -28,10 +28,10 @@ if [ "${STORAGE:-s3}" = "local" ]; then
   ls -l "$LOCAL_ROOT/$BUCKET/$RAW_PREFIX/"
 else
   for f in $FILES; do
-    aws s3 --profile default cp "data/raw/$f.dat" "s3://$BUCKET/$RAW_PREFIX/$f.dat" \
-      --metadata "source=openflights,commit=$OPENFLIGHTS_COMMIT,download_date=$DOWNLOAD_DATE,license=ODbL-1.0"
+    aws s3 cp "data/raw/$f.dat" "s3://$BUCKET/$RAW_PREFIX/$f.dat" \
+      --metadata "source=openflights,commit=$OPENFLIGHTS_COMMIT,download-date=$DOWNLOAD_DATE,license=ODbL-1.0"
   done
-  aws s3 --profile default cp data/raw/SHA256SUMS "s3://$BUCKET/$RAW_PREFIX/SHA256SUMS"
-  aws s3 --profile default ls "s3://$BUCKET/$RAW_PREFIX/" --human-readable
-  aws s3api --profile default head-object --bucket "$BUCKET" --key "$RAW_PREFIX/routes.dat"
+  aws s3 cp data/raw/SHA256SUMS "s3://$BUCKET/$RAW_PREFIX/SHA256SUMS"
+  aws s3 ls "s3://$BUCKET/$RAW_PREFIX/" --human-readable
+  aws s3api head-object --bucket "$BUCKET" --key "$RAW_PREFIX/routes.dat"
 fi
